@@ -39,7 +39,8 @@ from models import (  # noqa: F401 - re-exported for convenience
     VisualArtifact,
 )
 
-_db_url = make_url(config.DATABASE_URL)
+_normalized_database_url = config.normalize_database_url(config.DATABASE_URL)
+_db_url = make_url(_normalized_database_url)
 _is_sqlite = _db_url.drivername.startswith("sqlite")
 
 # Ensure parent folder exists for file-backed SQLite (including /var/data on Render)
@@ -52,7 +53,7 @@ if _is_sqlite:
 else:
     _engine_kwargs["pool_pre_ping"] = True
 
-engine = create_engine(config.DATABASE_URL, **_engine_kwargs)
+engine = create_engine(_normalized_database_url, **_engine_kwargs)
 
 
 @event.listens_for(engine, "connect")

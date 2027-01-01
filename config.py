@@ -35,12 +35,35 @@ MAX_HISTORY_MESSAGES = 8
 _raw_db_path = os.getenv("DB_PATH", "").strip()
 DB_PATH = Path(_raw_db_path) if _raw_db_path else (BASE_DIR / "study_assistant.db")
 
-_raw_db_url = os.getenv("DATABASE_URL", "").strip()
-if _raw_db_url.startswith("postgres://"):
-    # SQLAlchemy 2.0 expects "postgresql://" instead of legacy "postgres://"
-    _raw_db_url = _raw_db_url.replace("postgres://", "postgresql://", 1)
+_raw_db_url = os.getenv("DATABASE_URL", "")
+_POSTGRES_URL_PREFIXES = (
+    "postgresql+psycopg2://",
+    "postgresql+psycopg://",
+    "postgresql://",
+    "postgres+psycopg2://",
+    "postgres+psycopg://",
+    "postgres://",
+)
 
-DATABASE_URL = _raw_db_url or f"sqlite:///{DB_PATH.as_posix()}"
+
+def normalize_database_url(raw_url: str, default_db_path: Path = DB_PATH) -> str:
+    """
+    Normalize a database URL so PostgreSQL always uses the psycopg2 driver,
+    while preserving SQLite URLs and falling back to local SQLite when unset.
+    """
+    url = (raw_url or "").strip()
+    if not url:
+        return f"sqlite:///{default_db_path.as_posix()}"
+
+    lower_url = url.lower()
+    for prefix in _POSTGRES_URL_PREFIXES:
+        if lower_url.startswith(prefix):
+            return f"postgresql+psycopg2://{url[len(prefix):]}"
+
+    return url
+
+
+DATABASE_URL = normalize_database_url(_raw_db_url)
 
 # --- Gemini Settings (loaded from environment variables) ---
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
