@@ -1,0 +1,14 @@
+# Python packages required for the AI Study Assistant Learning Platform
+# Install all of them with: pip install -r requirements.txt
+
+streamlit>=1.35.0
+google-genai>=1.0.0
+python-dotenv>=1.0.0
+sqlalchemy>=2.0.0
+bcrypt>=4.0.0
+pandas>=2.0.0
+plotly>=5.20.0
+matplotlib>=3.8.0
+pillow>=10.0.0
+python-docx>=1.1.0
+reportlab>=4.0.0

@@ -1,0 +1,29 @@
+# Keep secret keys and environment files out of Git
+.env
+.env.*
+!.env.example
+
+# Database files containing user information
+data/
+study_assistant.db
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Python virtual environments & caches
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Unused empty file in project root
+/streamlit
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
