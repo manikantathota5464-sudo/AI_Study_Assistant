@@ -1,14 +1,18 @@
 """
-database.py - SQLite database connection, session management, and startup initialization.
+database.py - Database connection, session management, and startup initialization.
 
-Creates `study_assistant.db` right inside the project folder so you can inspect
-every table directly with DB Browser for SQLite.
+Supports:
+1. Local SQLite (`study_assistant.db` inside the project folder)
+2. Render Persistent Disk SQLite (e.g., `DB_PATH=/var/data/study_assistant.db`)
+3. Production PostgreSQL (`DATABASE_URL=postgresql://...`)
 """
 
 from contextlib import contextmanager
+from pathlib import Path
 from typing import Iterator
 
 from sqlalchemy import create_engine, event
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, sessionmaker
 
 import config
@@ -35,18 +39,26 @@ from models import (  # noqa: F401 - re-exported for convenience
     VisualArtifact,
 )
 
-# Ensure parent directory exists for any custom DATABASE_URL
-if config.DATABASE_URL.startswith("sqlite:///"):
-    config.DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+_db_url = make_url(config.DATABASE_URL)
+_is_sqlite = _db_url.drivername.startswith("sqlite")
 
-_connect_args = {"check_same_thread": False} if config.DATABASE_URL.startswith("sqlite") else {}
-engine = create_engine(config.DATABASE_URL, connect_args=_connect_args, future=True)
+# Ensure parent folder exists for file-backed SQLite (including /var/data on Render)
+if _is_sqlite and _db_url.database and _db_url.database != ":memory:":
+    Path(_db_url.database).parent.mkdir(parents=True, exist_ok=True)
+
+_engine_kwargs: dict = {"future": True}
+if _is_sqlite:
+    _engine_kwargs["connect_args"] = {"check_same_thread": False}
+else:
+    _engine_kwargs["pool_pre_ping"] = True
+
+engine = create_engine(config.DATABASE_URL, **_engine_kwargs)
 
 
 @event.listens_for(engine, "connect")
 def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record) -> None:
     """Turn on SQLite foreign-key enforcement so cascades and FKs always work."""
-    if config.DATABASE_URL.startswith("sqlite"):
+    if _is_sqlite:
         cursor = dbapi_connection.cursor()
         cursor.execute("PRAGMA foreign_keys=ON")
         cursor.close()
@@ -63,7 +75,7 @@ SessionLocal = sessionmaker(
 
 def init_db() -> None:
     """
-    Create all SQLite tables if they do not exist and seed the master `badges` catalog.
+    Create all database tables if they do not exist and seed the master `badges` catalog.
     Safe to call on every Streamlit startup.
     """
     Base.metadata.create_all(bind=engine)

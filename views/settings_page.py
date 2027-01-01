@@ -69,7 +69,7 @@ def render_settings_page(user: User) -> None:
 
         st.write(f"**Configured Model:** `{config.GEMINI_MODEL}`")
         st.write(f"**Temperature:** `{config.GEMINI_TEMPERATURE}`")
-        st.write("**API Key Source:** `.env` (`GEMINI_API_KEY`) — never displayed or exposed.")
+        st.write("**API Key Source:** Environment variable `GEMINI_API_KEY` (`.env` locally or Render Environment Variables) — never displayed or exposed.")
 
         if st.button("Test Gemini Connection", type="primary"):
             with st.spinner("Testing live Gemini API connection..."):

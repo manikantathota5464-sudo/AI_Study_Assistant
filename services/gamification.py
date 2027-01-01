@@ -207,7 +207,8 @@ def record_learning_activity(
         crud.create_reward_record(session, user_id, points_key or activity_type, total_awarded, description, ref_date)
 
     # 4. Update streaks table & award streak bonus strictly ONCE per local calendar day
-    streaks = calculate_streaks(session, user_id, today=ref_date)
+    actual_today = get_user_local_date(user.timezone)
+    streaks = calculate_streaks(session, user_id, today=max(actual_today, ref_date))
     if not daily.streak_bonus_awarded:
         daily.streak_bonus_awarded = True
         crud.create_reward_record(
@@ -237,7 +238,7 @@ def record_learning_activity(
         celebrations.append("🎉 Fantastic! You completed today's study goal!")
 
     session.flush()
-    evaluate_and_unlock_badges(session, user_id, today=ref_date, celebrations=celebrations)
+    evaluate_and_unlock_badges(session, user_id, today=max(actual_today, ref_date), celebrations=celebrations)
     return celebrations
 
 

@@ -26,9 +26,21 @@ APP_SUBTITLE = "Your interactive AI-powered learning platform"
 # How many recent chat messages to send to the LLM for follow-up context.
 MAX_HISTORY_MESSAGES = 8
 
-# --- Persistent SQLite Database (right inside the project folder for DB Browser) ---
-DB_PATH = BASE_DIR / "study_assistant.db"
-DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{DB_PATH.as_posix()}").strip()
+# --- Persistent Database Configuration ---
+# Local default: study_assistant.db inside the project folder.
+# On Render with a Persistent Disk mounted at /var/data, set:
+#   DB_PATH=/var/data/study_assistant.db
+# Or for Render PostgreSQL / external DB, set:
+#   DATABASE_URL=postgresql://...
+_raw_db_path = os.getenv("DB_PATH", "").strip()
+DB_PATH = Path(_raw_db_path) if _raw_db_path else (BASE_DIR / "study_assistant.db")
+
+_raw_db_url = os.getenv("DATABASE_URL", "").strip()
+if _raw_db_url.startswith("postgres://"):
+    # SQLAlchemy 2.0 expects "postgresql://" instead of legacy "postgres://"
+    _raw_db_url = _raw_db_url.replace("postgres://", "postgresql://", 1)
+
+DATABASE_URL = _raw_db_url or f"sqlite:///{DB_PATH.as_posix()}"
 
 # --- Gemini Settings (loaded from environment variables) ---
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
@@ -193,8 +205,8 @@ def validate_config() -> tuple[bool, str]:
     if not api_key or api_key == _PLACEHOLDER_KEY:
         return (
             False,
-            "Gemini API key is missing. Add your real key as `GEMINI_API_KEY` "
-            "inside `.env` (see `.env.example`), then restart the app.",
+            "Gemini API key is missing. Set `GEMINI_API_KEY` in your `.env` file (locally) "
+            "or in Render Environment Variables (production), then restart the app.",
         )
 
     return (True, f"Gemini configuration ready (model: {GEMINI_MODEL}).")

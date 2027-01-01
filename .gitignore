@@ -3,7 +3,7 @@
 .env.*
 !.env.example
 
-# Database files containing user information
+# Database files & backups containing user information
 data/
 study_assistant.db
 *.db
@@ -12,10 +12,13 @@ study_assistant.db
 *.db-shm
 *.sqlite
 *.sqlite3
+*.bak
+*.sql
 
 # Python virtual environments & caches
 .venv/
 venv/
+env/
 __pycache__/
 *.pyc
 *.pyo

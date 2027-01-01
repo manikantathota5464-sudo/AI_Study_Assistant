@@ -1,0 +1,31 @@
+# Render Blueprint for AI Study Assistant
+# Production setup: Managed PostgreSQL database (preferred) + Streamlit Web Service.
+# Local setup continues to use study_assistant.db (SQLite) automatically.
+
+databases:
+  - name: ai-study-assistant-db
+    plan: free
+    databaseName: study_assistant
+    user: study_user
+
+services:
+  - type: web
+    name: ai-study-assistant
+    runtime: python
+    plan: free
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
+    startCommand: streamlit run app.py --server.port $PORT --server.address 0.0.0.0 --server.headless true
+    healthCheckPath: /_stcore/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_TEMPERATURE
+        value: "0.4"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ai-study-assistant-db
+          property: connectionString

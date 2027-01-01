@@ -1,6 +1,6 @@
 # AI Study Assistant — Interactive AI-Powered Learning Platform
 
-A full-stack Python + Streamlit learning platform powered by the **Google Gemini API** (`google-genai`) and a persistent **SQLite + SQLAlchemy** database.
+A full-stack Python + Streamlit learning platform powered by the **Google Gemini API** (`google-genai`) and a persistent **SQLAlchemy + SQLite** (or **PostgreSQL**) database.
 
 Every statistic, quiz score, study hour, streak, point total, and unlocked badge comes directly from real database records — no hardcoded responses or fake dashboards.
 
@@ -9,7 +9,7 @@ Every statistic, quiz score, study hour, streak, point total, and unlocked badge
 ## Pages & Features
 
 1. **Dashboard** — Real KPIs (study hours, quizzes, notes, points, streaks, daily goal progress), weekly activity chart, subject-wise quiz chart, and recently unlocked badges.
-2. **Ask AI** — Preserves the 5-step AI Agent router (`Auto`, `Question Answering`, `Notes Generator`, `Quiz Generator`, `Study Planner`, `Text Summarizer`) with persistent chat history.
+2. **Ask AI** — 5-step AI Agent router (`Auto`, `Question Answering`, `Notes Generator`, `Quiz Generator`, `Study Planner`, `Text Summarizer`) with persistent chat history.
 3. **Notes Generator** — Complete Smart Notes with headings, definitions, examples, formulas, comparison tables, **process flowcharts**, **mind maps**, **educational charts**, exam questions, quick revision, live preview, saved library, download history, and **PDF, DOCX, TXT, and Markdown** exports.
 4. **Visual Learning Studio** — Gemini-generated flowcharts, interactive clickable SVG concept maps, mind maps, Plotly charts, step-by-step explanations, and an **Interactive 3D Lab** powered by Three.js (Solar System, Animal Cell/Anatomy, Molecular Structures, 3D Geometry Solids, 3D Physics Demonstrations).
 5. **Quiz Center** — MCQ, Multiple-Select, and True/False quizzes with Easy/Medium/Hard difficulty, custom count, live countdown timer, one question at a time, Previous/Next navigation, marks system, optional negative marking, topic-wise performance chart, detailed explanations, and saved attempt history.
@@ -28,21 +28,16 @@ ai_study_assistant/
 ├── agent.py                 # 5-step AI Agent tool router
 ├── tools.py                 # Gemini-powered study, notes, quiz, and visual tools
 ├── llm.py                   # Official google-genai SDK wrapper + error handling
-├── config.py                # Settings, .env loader, DB path, badges catalog
-├── database.py              # SQLite engine, session manager & init_db()
+├── config.py                # Settings, .env / env var loader, DB path, badges catalog
+├── database.py              # SQLAlchemy engine, session manager & init_db()
 ├── models.py                # All 12 core SQLAlchemy tables + helper tables
 ├── crud.py                  # Clean CRUD operations with strict user isolation
-├── study_assistant.db       # SQLite database (auto-created, open in DB Browser)
-├── services/
-│   ├── auth_service.py      # bcrypt auth, profile, local timezone date helpers
-│   ├── gamification.py      # Points ledger, streaks, real badge unlocks
-│   ├── planner_service.py   # Task/exam CRUD, time tracking, 3D progress data
-│   ├── quiz_service.py      # MCQ/multi-select/T-F grading & negative marking
-│   ├── notes_service.py     # Smart Notes & download history persistence
-│   ├── export_service.py    # PDF (ReportLab), DOCX (python-docx), TXT, MD exporters
-│   └── visuals_service.py   # Matplotlib diagrams/charts, SVG concept map, Three.js 3D
+├── study_assistant.db       # Local SQLite database (auto-created, gitignored)
+├── render.yaml              # Render Blueprint deployment config (0.0.0.0 + $PORT + /var/data)
+├── .streamlit/
+│   └── config.toml          # Production Streamlit server & theme configuration
+├── services/                # Auth, notes, PDF/DOCX export, quizzes, planner, streaks, visuals
 ├── views/                   # All 9 Streamlit pages + shared UI helpers
-├── data/                    # Persistent SQLite database (auto-created, gitignored)
 ├── requirements.txt
 ├── .env.example
 └── .gitignore
@@ -50,7 +45,7 @@ ai_study_assistant/
 
 ---
 
-## Installation & Running Locally
+## Running Locally
 
 ### 1. Open PowerShell in the project folder
 ```powershell
@@ -76,21 +71,39 @@ GEMINI_TEMPERATURE=0.4
 streamlit run app.py
 ```
 
-Or from any folder:
-```powershell
-streamlit run "c:\Users\manik\OneDrive\Documents\Bhudevi KrishiMitra\ai_study_assistant\app.py"
-```
-
 ---
 
-## How to Test Every Feature
+## Deploying to Render (Public Website URL)
 
-1. **Create an account** on the Sign In screen and confirm your Dashboard starts with real `0` values (zero fake stats!).
-2. Click **Test Gemini Connection** in the sidebar to verify your key and model.
-3. Open **Ask AI**, send a question in `Auto` mode, and check that points + streak update on the Dashboard.
-4. Open **Notes Generator**, enter a topic, preview the flowchart/mind map/chart tabs, and download **PDF**, **DOCX**, **TXT**, and **Markdown**. Check **Download History**.
-5. Open **Visual Learning Studio** to generate an interactive concept map and explore the **Interactive 3D Lab**.
-6. Open **Quiz Center**, enable/disable negative marking, answer questions one by one with Previous/Next, submit, and inspect the result chart and **Past Attempts**.
-7. Open **Study Planner**, add/edit/complete/delete a task, add an exam countdown, log study minutes, and rotate the **3D Progress View**.
-8. Open **Rewards & Achievements** and **Progress & Analytics** to confirm every badge, streak day, and chart reflects your real actions.
-9. Restart Streamlit (`Ctrl + C` → `streamlit run app.py`), sign back in, and verify all your data persisted!
+### Before Pushing to GitHub
+Make sure `.env` and `study_assistant.db` are **never** pushed to GitHub (both are already excluded in `.gitignore`). Verify with:
+```powershell
+git status
+```
+
+### Option A: Deploy with `render.yaml` (Blueprint — Recommended with PostgreSQL)
+1. Push the `ai_study_assistant` repository to GitHub.
+2. Open [Render Dashboard](https://dashboard.render.com/) -> **New +** -> **Blueprint**.
+3. Connect your GitHub repository; Render reads `render.yaml` automatically, provisions a **PostgreSQL** database (`ai-study-assistant-db`), and wires `DATABASE_URL` automatically.
+4. When prompted for `GEMINI_API_KEY`, paste your real Google Gemini API key.
+5. Click **Apply** and wait for the build to go live!
+
+### Option B: Manual Render Web Service Setup
+1. Create a **PostgreSQL** database on Render (recommended for production) and copy its **Internal Database URL**.
+2. Go to **New +** -> **Web Service** -> Connect your GitHub repo.
+3. **Runtime:** `Python 3`
+4. **Build Command:**
+   ```bash
+   pip install --upgrade pip && pip install -r requirements.txt
+   ```
+5. **Start Command:**
+   ```bash
+   streamlit run app.py --server.port $PORT --server.address 0.0.0.0 --server.headless true
+   ```
+6. **Environment Variables** (in Render Dashboard -> **Environment**):
+   - `GEMINI_API_KEY` = your real Google Gemini API key
+   - `GEMINI_MODEL` = `gemini-3.5-flash-lite`
+   - `GEMINI_TEMPERATURE` = `0.4`
+   - `DATABASE_URL` = your Render PostgreSQL **Internal Database URL**
+
+> **PostgreSQL vs SQLite on Render:** Locally, your app keeps using `study_assistant.db` (SQLite) automatically. In production on Render, **PostgreSQL** is preferred because container disks are temporary/ephemeral on restarts and free SQLite disks don't persist across deploys. If you prefer SQLite on Render instead of PostgreSQL, you must attach a paid Persistent Disk mounted at `/var/data` and set `DB_PATH=/var/data/study_assistant.db`.
