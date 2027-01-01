@@ -29,8 +29,14 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-# Ensure database tables exist on every startup
-init_db()
+@st.cache_resource
+def _initialize_database_once() -> None:
+    """Run database table initialization and badge seeding once per Streamlit server process."""
+    init_db()
+
+
+# Ensure database tables exist once per Streamlit server process
+_initialize_database_once()
 inject_custom_css()
 
 
